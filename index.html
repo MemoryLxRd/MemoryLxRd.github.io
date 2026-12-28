@@ -2,7 +2,7 @@
 <html lang="ru" class="dark scroll-smooth">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MemoryLxRd — L2/L3 Support &amp; Python Systems</title>
   <meta
     name="description"
@@ -80,10 +80,10 @@
     }
   </style>
 </head>
-<body class="text-slate-200 font-sans antialiased selection:bg-[#22d3ee]/25 selection:text-[#22d3ee] min-h-screen flex flex-col">
+<body class="text-slate-200 font-sans antialiased selection:bg-[#22d3ee]/25 selection:text-[#22d3ee] min-h-screen flex flex-col overflow-x-clip">
 
   <!-- Navbar -->
-  <header class="sticky top-0 z-40 border-b border-[#1f2937]/80 bg-[#0a0e14]/85 backdrop-blur-md">
+  <header class="fixed top-0 left-0 right-0 z-50 bg-[#0a0e14]/95 backdrop-blur-md border-b border-gray-800/80" style="padding-top: env(safe-area-inset-top);">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <!-- Left: Brand + Status Badge -->
       <div class="flex items-center gap-3 sm:gap-4 min-w-0">
@@ -215,10 +215,10 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-20">
 
     <!-- Hero Section -->
-    <section id="about" class="pt-14 sm:pt-20 pb-12 sm:pb-16 scroll-mt-20">
+    <section id="about" class="pt-14 sm:pt-20 pb-12 sm:pb-16 scroll-mt-24">
       <div class="max-w-3xl">
         <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-white leading-[1.18]">
           <span data-i18n="heroPrefix">Привет, я</span>
@@ -267,7 +267,7 @@
     </section>
 
     <!-- Featured Projects Section -->
-    <section id="projects" class="py-8 sm:py-10 scroll-mt-20">
+    <section id="projects" class="py-8 sm:py-10 scroll-mt-24">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <h2 data-i18n="projectsTitle" class="text-xl sm:text-2xl font-bold tracking-tight text-white">
           Избранные проекты
@@ -492,7 +492,7 @@
     </section>
 
     <!-- Tech Stack Section -->
-    <section id="stack" class="py-8 sm:py-10 scroll-mt-20">
+    <section id="stack" class="py-8 sm:py-10 scroll-mt-24">
       <div class="rounded-xl border border-[#1f2937] bg-[#0f1623]/90 p-5 sm:p-7">
         <h2 data-i18n="stackTitle" class="text-xl sm:text-2xl font-bold tracking-tight text-white mb-6">
           Стек технологий
@@ -567,7 +567,7 @@
   </main>
 
   <!-- Footer (Contacts) -->
-  <footer id="contacts" class="mt-10 border-t border-[#1f2937]/80 bg-[#0a0e14]/80 scroll-mt-20">
+  <footer id="contacts" class="mt-10 border-t border-[#1f2937]/80 bg-[#0a0e14]/80 scroll-mt-24">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs sm:text-sm">
         <a
