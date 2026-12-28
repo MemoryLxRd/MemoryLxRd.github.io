@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MemoryLxRd — L2/L3 Support &amp; Python Systems</title>
+  <meta
+    name="description"
+    content="Богдан (MemoryLxRd) — системный инженер (L2/L3) с фокусом на надёжность Linux-серверов, мониторинг, сети и прикладные Python-сервисы."
+  />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            base: '#0a0e14',
+            surface: '#0f1623',
+            surfaceHover: '#131d2e',
+            borderMuted: '#1f2937',
+            accent: '#22d3ee',
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #0a0e14;
+      background-image:
+        radial-gradient(ellipse 70% 45% at 50% -10%, rgba(34, 211, 238, 0.11), transparent 70%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+      background-attachment: fixed;
+    }
+
+    .project-card {
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .project-card:hover {
+      border-color: rgba(34, 211, 238, 0.55);
+      box-shadow: 0 0 28px -8px rgba(34, 211, 238, 0.22);
+      transform: translateY(-2px);
+    }
+
+    .modal-backdrop {
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-panel {
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="text-slate-200 font-sans antialiased selection:bg-[#22d3ee]/25 selection:text-[#22d3ee] min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 border-b border-[#1f2937]/80 bg-[#0a0e14]/85 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Left: Brand + Status Badge -->
+      <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+        <a href="#about" class="group flex flex-col leading-tight shrink-0">
+          <span class="text-base sm:text-lg font-bold tracking-tight text-white group-hover:text-[#22d3ee] transition-colors">
+            MemoryLxRd
+          </span>
+          <span class="font-mono text-[10px] sm:text-[11px] tracking-wider text-slate-400 uppercase">
+            L2/L3 SUPPORT &amp; PYTHON SYSTEMS
+          </span>
+        </a>
+
+        <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono tracking-wide border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span data-i18n="statusBadge">ОТКРЫТ К ПРЕДЛОЖЕНИЯМ</span>
+        </span>
+      </div>
+
+      <!-- Right: Desktop Navigation + Language Switcher + GitHub -->
+      <div class="hidden md:flex items-center gap-5">
+        <nav aria-label="Основная навигация" class="flex items-center gap-5 text-sm text-slate-400">
+          <a href="#about" data-i18n="navAbout" class="hover:text-white transition-colors">О себе</a>
+          <a href="#projects" data-i18n="navProjects" class="hover:text-white transition-colors">Проекты</a>
+          <a href="#stack" data-i18n="navStack" class="hover:text-white transition-colors">Стек</a>
+          <a href="#contacts" data-i18n="navContacts" class="hover:text-white transition-colors">Контакты</a>
+        </nav>
+
+        <div class="flex items-center gap-2.5">
+          <!-- RU / EN Switcher -->
+          <div
+            role="group"
+            aria-label="Language switcher"
+            class="inline-flex items-center rounded-md border border-[#1f2937] bg-[#0f1623] p-0.5 font-mono text-[11px]"
+          >
+            <button
+              type="button"
+              data-lang-btn="ru"
+              aria-pressed="true"
+              class="lang-btn px-2 py-1 rounded transition-colors bg-[#22d3ee] text-[#081018] font-semibold"
+            >
+              RU
+            </button>
+            <button
+              type="button"
+              data-lang-btn="en"
+              aria-pressed="false"
+              class="lang-btn px-2 py-1 rounded transition-colors text-slate-400 hover:text-white"
+            >
+              EN
+            </button>
+          </div>
+
+          <a
+            href="https://github.com/MemoryLxRd"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-mono text-xs px-3.5 py-1.5 rounded-md border border-[#1f2937] bg-[#0f1623] text-slate-200 hover:border-[#22d3ee]/60 hover:text-[#22d3ee] transition-colors"
+          >
+            [ GitHub ]
+          </a>
+        </div>
+      </div>
+
+      <!-- Mobile Right Controls: Lang Switcher + Menu Toggle -->
+      <div class="flex md:hidden items-center gap-2">
+        <div
+          role="group"
+          aria-label="Language switcher"
+          class="inline-flex items-center rounded-md border border-[#1f2937] bg-[#0f1623] p-0.5 font-mono text-[11px]"
+        >
+          <button
+            type="button"
+            data-lang-btn="ru"
+            aria-pressed="true"
+            class="lang-btn px-2 py-1 rounded transition-colors bg-[#22d3ee] text-[#081018] font-semibold"
+          >
+            RU
+          </button>
+          <button
+            type="button"
+            data-lang-btn="en"
+            aria-pressed="false"
+            class="lang-btn px-2 py-1 rounded transition-colors text-slate-400 hover:text-white"
+          >
+            EN
+          </button>
+        </div>
+
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          aria-label="Открыть меню"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          class="inline-flex items-center justify-center p-2 rounded-md border border-[#1f2937] bg-[#0f1623] text-slate-300 hover:text-[#22d3ee] hover:border-[#22d3ee]/50 transition-colors"
+        >
+          <svg id="menu-icon-open" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+          <svg id="menu-icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Panel -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-[#1f2937] bg-[#0a0e14]/95 px-4 py-4 space-y-4">
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono tracking-wide border border-emerald-500/35 bg-emerald-500/10 text-emerald-300">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span data-i18n="statusBadge">ОТКРЫТ К ПРЕДЛОЖЕНИЯМ</span>
+      </div>
+      <nav aria-label="Мобильная навигация" class="flex flex-col gap-2.5 text-sm text-slate-300">
+        <a href="#about" data-i18n="navAbout" class="mobile-nav-link py-1 hover:text-[#22d3ee] transition-colors">О себе</a>
+        <a href="#projects" data-i18n="navProjects" class="mobile-nav-link py-1 hover:text-[#22d3ee] transition-colors">Проекты</a>
+        <a href="#stack" data-i18n="navStack" class="mobile-nav-link py-1 hover:text-[#22d3ee] transition-colors">Стек</a>
+        <a href="#contacts" data-i18n="navContacts" class="mobile-nav-link py-1 hover:text-[#22d3ee] transition-colors">Контакты</a>
+      </nav>
+      <div>
+        <a
+          href="https://github.com/MemoryLxRd"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-block font-mono text-xs px-3.5 py-2 rounded-md border border-[#1f2937] bg-[#0f1623] text-slate-200 hover:border-[#22d3ee]/60 hover:text-[#22d3ee] transition-colors"
+        >
+          [ GitHub ]
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6">
+
+    <!-- Hero Section -->
+    <section id="about" class="pt-14 sm:pt-20 pb-12 sm:pb-16 scroll-mt-20">
+      <div class="max-w-3xl">
+        <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-white leading-[1.18]">
+          <span data-i18n="heroPrefix">Привет, я</span>
+          <span data-i18n="heroName" class="text-[#22d3ee]">Богдан (MemoryLxRd)</span><span data-i18n="heroSuffix">. Автоматизирую инфраструктуру и поддержку.</span>
+        </h1>
+
+        <p data-i18n="heroSubtitle" class="mt-5 text-base sm:text-lg text-slate-400 leading-relaxed max-w-2xl">
+          Системный инженер (L2/L3) с фокусом на надёжность Linux-серверов, мониторинг, сети и прикладные Python-сервисы.
+        </p>
+
+        <!-- Action Buttons -->
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <a
+            href="https://github.com/MemoryLxRd"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 font-mono text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-md bg-[#22d3ee] text-[#081018] hover:bg-[#38e1fa] transition-colors shadow-[0_0_24px_-6px_rgba(34,211,238,0.65)]"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+            </svg>
+            <span data-i18n="heroGithubBtn">[ Репозитории GitHub ]</span>
+          </a>
+
+          <a
+            href="https://t.me/ant41086"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 font-mono text-xs sm:text-sm px-4 py-2.5 rounded-md border border-[#1f2937] bg-[#0f1623] text-slate-200 hover:border-[#22d3ee]/60 hover:text-[#22d3ee] transition-colors"
+          >
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434z" />
+            </svg>
+            <span>[ Telegram ]</span>
+          </a>
+        </div>
+
+        <!-- Thesis Line -->
+        <p class="mt-6 font-mono text-xs sm:text-[13px] text-slate-400 tracking-wide">
+          Linux / systemd <span class="text-[#22d3ee]/70 mx-1">•</span>
+          Prometheus &amp; Grafana <span class="text-[#22d3ee]/70 mx-1">•</span>
+          FastAPI / SQLite WAL <span class="text-[#22d3ee]/70 mx-1">•</span>
+          <span data-i18n="heroThesisNet">Сети &amp; VPN</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- Featured Projects Section -->
+    <section id="projects" class="py-8 sm:py-10 scroll-mt-20">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <h2 data-i18n="projectsTitle" class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+          Избранные проекты
+        </h2>
+
+        <!-- JS Category Filters -->
+        <div role="tablist" aria-label="Фильтр проектов" class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-filter="all"
+            data-i18n="filterAll"
+            aria-pressed="true"
+            class="filter-btn font-mono text-xs px-3 py-1.5 rounded-md border transition-colors bg-[#22d3ee] text-[#081018] border-[#22d3ee] font-semibold"
+          >
+            [ Все проекты ]
+          </button>
+          <button
+            type="button"
+            data-filter="open-source"
+            aria-pressed="false"
+            class="filter-btn font-mono text-xs px-3 py-1.5 rounded-md border transition-colors bg-[#0f1623] text-slate-300 border-[#1f2937] hover:border-[#22d3ee]/50 hover:text-white"
+          >
+            [ Open Source ]
+          </button>
+          <button
+            type="button"
+            data-filter="private-beta"
+            aria-pressed="false"
+            class="filter-btn font-mono text-xs px-3 py-1.5 rounded-md border transition-colors bg-[#0f1623] text-slate-300 border-[#1f2937] hover:border-[#22d3ee]/50 hover:text-white"
+          >
+            [ Private Beta ]
+          </button>
+        </div>
+      </div>
+
+      <!-- 2x2 Project Grid -->
+      <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        <!-- 01 / visibility-hub -->
+        <article
+          data-category="open-source"
+          class="project-card flex flex-col justify-between rounded-xl border border-[#1f2937] bg-[#0f1623]/90 p-5 sm:p-6"
+        >
+          <div>
+            <div class="flex items-start justify-between gap-3">
+              <h3 class="font-mono text-base sm:text-lg font-semibold text-white">
+                <span class="text-slate-500">01 /</span> visibility-hub
+              </h3>
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 shrink-0">
+                Open Source
+              </span>
+            </div>
+
+            <p class="mt-2 font-mono text-[11px] sm:text-xs text-[#22d3ee]/85 leading-relaxed">
+              Python • FastAPI • Prometheus • Grafana • Alertmanager • aiogram • systemd • Paramiko
+            </p>
+
+            <p data-i18n="cardDescVisibilityHub" class="mt-3.5 text-sm text-slate-300 leading-relaxed">
+              Модульная система мониторинга и изолированного управления Linux VDS с разделением контуров (Read-Only наблюдение и VPN-Only управление), лимитами памяти и SFTP-мастером развёртывания.
+            </p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-[#1f2937]/70 flex flex-wrap items-center gap-2">
+            <a
+              href="https://github.com/MemoryLxRd/visibility-hub"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-mono text-xs px-3 py-1.5 rounded border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/60 hover:text-[#22d3ee] transition-colors"
+            >
+              [ GitHub Code ]
+            </a>
+            <a
+              href="https://github.com/MemoryLxRd/visibility-hub/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-mono text-xs px-3 py-1.5 rounded border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/60 hover:text-[#22d3ee] transition-colors"
+            >
+              [ Releases ]
+            </a>
+            <button
+              type="button"
+              data-arch="visibility-hub"
+              data-i18n="btnArch"
+              class="arch-btn font-mono text-xs px-3 py-1.5 rounded border border-[#22d3ee]/40 bg-[#22d3ee]/10 text-[#22d3ee] hover:bg-[#22d3ee]/20 transition-colors"
+            >
+              [ Архитектура ]
+            </button>
+          </div>
+        </article>
+
+        <!-- 02 / SceneShift -->
+        <article
+          data-category="open-source"
+          class="project-card flex flex-col justify-between rounded-xl border border-[#1f2937] bg-[#0f1623]/90 p-5 sm:p-6"
+        >
+          <div>
+            <div class="flex items-start justify-between gap-3">
+              <h3 class="font-mono text-base sm:text-lg font-semibold text-white">
+                <span class="text-slate-500">02 /</span> SceneShift
+              </h3>
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 shrink-0">
+                Open Source
+              </span>
+            </div>
+
+            <p class="mt-2 font-mono text-[11px] sm:text-xs text-[#22d3ee]/85 leading-relaxed">
+              Python • Windows API • Audio / Display Profiles
+            </p>
+
+            <p data-i18n="cardDescSceneShift" class="mt-3.5 text-sm text-slate-300 leading-relaxed">
+              Лёгкая десктоп-утилита для мгновенного переключения конфигураций мониторов, ТВ и аудиовыходов без ручной настройки системы.
+            </p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-[#1f2937]/70 flex flex-wrap items-center gap-2">
+            <a
+              href="https://github.com/MemoryLxRd/SceneShift"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-mono text-xs px-3 py-1.5 rounded border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/60 hover:text-[#22d3ee] transition-colors"
+            >
+              [ GitHub Code ]
+            </a>
+            <a
+              href="https://github.com/MemoryLxRd/SceneShift/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-mono text-xs px-3 py-1.5 rounded border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/60 hover:text-[#22d3ee] transition-colors"
+            >
+              [ Releases ]
+            </a>
+            <button
+              type="button"
+              data-arch="sceneshift"
+              data-i18n="btnArch"
+              class="arch-btn font-mono text-xs px-3 py-1.5 rounded border border-[#22d3ee]/40 bg-[#22d3ee]/10 text-[#22d3ee] hover:bg-[#22d3ee]/20 transition-colors"
+            >
+              [ Архитектура ]
+            </button>
+          </div>
+        </article>
+
+        <!-- 03 / JobPulse -->
+        <article
+          data-category="private-beta"
+          class="project-card flex flex-col justify-between rounded-xl border border-[#1f2937] bg-[#0f1623]/90 p-5 sm:p-6"
+        >
+          <div>
+            <div class="flex items-start justify-between gap-3">
+              <h3 class="font-mono text-base sm:text-lg font-semibold text-white">
+                <span class="text-slate-500">03 /</span> JobPulse
+              </h3>
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded border border-amber-500/30 bg-amber-500/10 text-amber-300 shrink-0">
+                Private Beta
+              </span>
+            </div>
+
+            <p class="mt-2 font-mono text-[11px] sm:text-xs text-[#22d3ee]/85 leading-relaxed">
+              Python 3.13 • FastAPI • SQLite (WAL) • Telethon • LLM API • Telegram Mini App
+            </p>
+
+            <p data-i18n="cardDescJobPulse" class="mt-3.5 text-sm text-slate-300 leading-relaxed">
+              Multi-tenant платформа агрегации и аналитики открытых данных рынка IT/Digital: сбор источников по REST API, дедупликация, RBAC и дашборды с медианными вилками.
+            </p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-[#1f2937]/70 flex flex-wrap items-center gap-2">
+            <span class="font-mono text-xs px-3 py-1.5 rounded border border-amber-500/30 bg-amber-500/10 text-amber-300 select-none">
+              [ Private Beta ]
+            </span>
+            <button
+              type="button"
+              data-arch="jobpulse"
+              data-i18n="btnArch"
+              class="arch-btn font-mono text-xs px-3 py-1.5 rounded border border-[#22d3ee]/40 bg-[#22d3ee]/10 text-[#22d3ee] hover:bg-[#22d3ee]/20 transition-colors"
+            >
+              [ Архитектура ]
+            </button>
+          </div>
+        </article>
+
+        <!-- 04 / Klient.space -->
+        <article
+          data-category="private-beta"
+          class="project-card flex flex-col justify-between rounded-xl border border-[#1f2937] bg-[#0f1623]/90 p-5 sm:p-6"
+        >
+          <div>
+            <div class="flex items-start justify-between gap-3">
+              <h3 class="font-mono text-base sm:text-lg font-semibold text-white">
+                <span class="text-slate-500">04 /</span> Klient.space
+              </h3>
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded border border-amber-500/30 bg-amber-500/10 text-amber-300 shrink-0">
+                Private Beta
+              </span>
+            </div>
+
+            <p class="mt-2 font-mono text-[11px] sm:text-xs text-[#22d3ee]/85 leading-relaxed">
+              Python • FastAPI • SQLite (WAL) • Caddy • systemd • Vanilla JS
+            </p>
+
+            <p data-i18n="cardDescKlientSpace" class="mt-3.5 text-sm text-slate-300 leading-relaxed">
+              Multi-tenant SaaS-платформа онлайн-записи для частных мастеров (Бьюти, Авто, Зоо) с запуском за 30 секунд, ролевой моделью (RBAC) и управлением подписками.
+            </p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-[#1f2937]/70 flex flex-wrap items-center gap-2">
+            <span class="font-mono text-xs px-3 py-1.5 rounded border border-amber-500/30 bg-amber-500/10 text-amber-300 select-none">
+              [ Private Beta ]
+            </span>
+            <button
+              type="button"
+              data-arch="klient-space"
+              data-i18n="btnArch"
+              class="arch-btn font-mono text-xs px-3 py-1.5 rounded border border-[#22d3ee]/40 bg-[#22d3ee]/10 text-[#22d3ee] hover:bg-[#22d3ee]/20 transition-colors"
+            >
+              [ Архитектура ]
+            </button>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- Tech Stack Section -->
+    <section id="stack" class="py-8 sm:py-10 scroll-mt-20">
+      <div class="rounded-xl border border-[#1f2937] bg-[#0f1623]/90 p-5 sm:p-7">
+        <h2 data-i18n="stackTitle" class="text-xl sm:text-2xl font-bold tracking-tight text-white mb-6">
+          Стек технологий
+        </h2>
+
+        <div class="space-y-5">
+          <!-- Row 1: Infrastructure & Monitoring -->
+          <div class="flex flex-col lg:flex-row lg:items-baseline gap-2.5 lg:gap-4">
+            <span data-i18n="stackInfra" class="font-mono text-xs uppercase tracking-wider text-slate-400 lg:w-60 shrink-0">
+              Инфраструктура и мониторинг:
+            </span>
+            <div class="flex flex-wrap gap-2">
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Linux (Ubuntu 24.04)</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">systemd</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">journalctl</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Prometheus</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Grafana</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Alertmanager</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">node_exporter</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Caddy</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">SSH/SFTP</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">WireGuard</span>
+            </div>
+          </div>
+
+          <div class="border-t border-[#1f2937]/70"></div>
+
+          <!-- Row 2: Backend & Data -->
+          <div class="flex flex-col lg:flex-row lg:items-baseline gap-2.5 lg:gap-4">
+            <span data-i18n="stackBackend" class="font-mono text-xs uppercase tracking-wider text-slate-400 lg:w-60 shrink-0">
+              Бэкенд и данные:
+            </span>
+            <div class="flex flex-wrap gap-2">
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Python 3.11–3.13</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">asyncio</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">FastAPI</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Uvicorn</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">SQL</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">SQLite (WAL)</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">aiogram v3</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Paramiko</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">PyInstaller</span>
+            </div>
+          </div>
+
+          <div class="border-t border-[#1f2937]/70"></div>
+
+          <!-- Row 3: Networking & Support -->
+          <div class="flex flex-col lg:flex-row lg:items-baseline gap-2.5 lg:gap-4">
+            <span data-i18n="stackNet" class="font-mono text-xs uppercase tracking-wider text-slate-400 lg:w-60 shrink-0">
+              Сети и поддержка:
+            </span>
+            <div class="flex flex-wrap gap-2">
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">TCP/IP</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">HTTP/HTTPS</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">DNS</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">DHCP</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">VPN</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">REST API</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Postman</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Active Directory</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Jira</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Confluence</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">ITIL/ITSM</span>
+              <span class="font-mono text-xs px-2.5 py-1 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-200 hover:border-[#22d3ee]/50 transition-colors">Git / GitHub</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer (Contacts) -->
+  <footer id="contacts" class="mt-10 border-t border-[#1f2937]/80 bg-[#0a0e14]/80 scroll-mt-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs sm:text-sm">
+        <a
+          href="https://github.com/MemoryLxRd"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-slate-300 hover:text-[#22d3ee] transition-colors"
+        >
+          GitHub
+        </a>
+        <span class="text-slate-600">/</span>
+        <a
+          href="https://t.me/ant41086"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-slate-300 hover:text-[#22d3ee] transition-colors"
+        >
+          Telegram (@ant41086)
+        </a>
+        <span class="text-slate-600">/</span>
+        <a
+          href="mailto:bkorsun00@mail.ru"
+          class="text-slate-300 hover:text-[#22d3ee] transition-colors"
+        >
+          bkorsun00@mail.ru
+        </a>
+      </div>
+
+      <p class="font-mono text-xs text-slate-500">
+        © 2026–2027 MemoryLxRd
+      </p>
+    </div>
+  </footer>
+
+  <!-- Architecture & Screenshots Modal -->
+  <div
+    id="arch-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+    class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-sm opacity-0"
+  >
+    <div
+      id="arch-modal-panel"
+      class="modal-panel relative w-full max-w-2xl max-h-[85vh] flex flex-col rounded-xl border border-[#1f2937] bg-[#0d131f] shadow-2xl shadow-black/60 scale-95 opacity-0 overflow-hidden"
+    >
+      <!-- Top cyan accent bar -->
+      <div class="h-0.5 w-full bg-gradient-to-r from-[#22d3ee]/80 via-[#22d3ee]/30 to-transparent"></div>
+
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 border-b border-[#1f2937]">
+        <div>
+          <span id="modal-badge" class="font-mono text-[11px] text-[#22d3ee] uppercase tracking-wider"></span>
+          <h3 id="modal-title" class="mt-0.5 font-mono text-lg sm:text-xl font-bold text-white"></h3>
+        </div>
+        <button
+          id="modal-close-btn"
+          type="button"
+          aria-label="Закрыть окно"
+          class="p-1.5 rounded-md border border-[#1f2937] bg-[#0a0e14] text-slate-400 hover:text-white hover:border-[#22d3ee]/60 transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div id="modal-body" class="px-5 sm:px-6 py-5 overflow-y-auto space-y-4 text-sm text-slate-300 leading-relaxed">
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 sm:px-6 py-3.5 border-t border-[#1f2937] bg-[#0a0e14]/70 flex items-center justify-between gap-3">
+        <span data-i18n="modalEscHint" class="font-mono text-[11px] text-slate-500">ESC или клик вне окна для закрытия</span>
+        <button
+          id="modal-footer-close"
+          type="button"
+          data-i18n="modalCloseBtn"
+          class="font-mono text-xs px-3.5 py-1.5 rounded border border-[#1f2937] bg-[#0f1623] text-slate-200 hover:border-[#22d3ee]/60 hover:text-[#22d3ee] transition-colors"
+        >
+          [ Закрыть ]
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Relative Screenshot Paths (no leading slashes for GitHub Pages) ---
+      const SCREENSHOTS = {
+        'visibility-hub': {
+          ru: [
+            'assets/visibility-hub/1_RU.png',
+            'assets/visibility-hub/2_RU.png',
+            'assets/visibility-hub/3_RU.png'
+          ],
+          en: [
+            'assets/visibility-hub/1_EN.png',
+            'assets/visibility-hub/2_EN.png',
+            'assets/visibility-hub/3_EN.png'
+          ]
+        },
+        'sceneshift': {
+          ru: [
+            'assets/sceneshift/ru/1.jpg',
+            'assets/sceneshift/ru/2.jpg',
+            'assets/sceneshift/ru/3.jpg'
+          ],
+          en: [
+            'assets/sceneshift/en/1.png',
+            'assets/sceneshift/en/2.png',
+            'assets/sceneshift/en/3.png'
+          ]
+        },
+        'jobpulse': {
+          ru: [
+            'assets/jobpulse/jobpulse-1.png',
+            'assets/jobpulse/jobpulse-2.png'
+          ],
+          en: [
+            'assets/jobpulse/jobpulse-1.png',
+            'assets/jobpulse/jobpulse-2.png'
+          ]
+        },
+        'klient-space': {
+          ru: [],
+          en: []
+        }
+      };
+
+      // --- Compact i18n Dictionary (RU / EN) ---
+      const i18n = {
+        ru: {
+          statusBadge: 'ОТКРЫТ К ПРЕДЛОЖЕНИЯМ',
+          navAbout: 'О себе',
+          navProjects: 'Проекты',
+          navStack: 'Стек',
+          navContacts: 'Контакты',
+          heroPrefix: 'Привет, я',
+          heroName: 'Богдан (MemoryLxRd)',
+          heroSuffix: '. Автоматизирую инфраструктуру и поддержку.',
+          heroSubtitle:
+            'Системный инженер (L2/L3) с фокусом на надёжность Linux-серверов, мониторинг, сети и прикладные Python-сервисы.',
+          heroGithubBtn: '[ Репозитории GitHub ]',
+          heroThesisNet: 'Сети & VPN',
+          projectsTitle: 'Избранные проекты',
+          filterAll: '[ Все проекты ]',
+          btnArch: '[ Архитектура ]',
+          cardDescVisibilityHub:
+            'Модульная система мониторинга и изолированного управления Linux VDS с разделением контуров (Read-Only наблюдение и VPN-Only управление), лимитами памяти и SFTP-мастером развёртывания.',
+          cardDescSceneShift:
+            'Лёгкая десктоп-утилита для мгновенного переключения конфигураций мониторов, ТВ и аудиовыходов без ручной настройки системы.',
+          cardDescJobPulse:
+            'Multi-tenant платформа агрегации и аналитики открытых данных рынка IT/Digital: сбор источников по REST API, дедупликация, RBAC и дашборды с медианными вилками.',
+          cardDescKlientSpace:
+            'Multi-tenant SaaS-платформа онлайн-записи для частных мастеров (Бьюти, Авто, Зоо) с запуском за 30 секунд, ролевой моделью (RBAC) и управлением подписками.',
+          stackTitle: 'Стек технологий',
+          stackInfra: 'Инфраструктура и мониторинг:',
+          stackBackend: 'Бэкенд и данные:',
+          stackNet: 'Сети и поддержка:',
+          modalEscHint: 'ESC или клик вне окна для закрытия',
+          modalCloseBtn: '[ Закрыть ]',
+          modalScreenshotsTitle: 'Скриншоты',
+          modalScreenshotsHint: 'Нажмите на изображение, чтобы открыть в полном размере в новой вкладке',
+          arch: {
+            'visibility-hub': {
+              badge: '01 / Open Source • Архитектура',
+              title: 'visibility-hub',
+              summary:
+                'Модульная система наблюдаемости и управляемого администрирования Linux VDS, построенная вокруг жёсткого разделения прав доступа и контроля потребления ресурсов.',
+              sections: [
+                {
+                  heading: 'Контуры безопасности',
+                  items: [
+                    'Read-Only контур наблюдения: сбор метрик через node_exporter и Prometheus, визуализация в Grafana и отправка алертов через Alertmanager в Telegram-бот (aiogram) без права изменять состояние хоста.',
+                    'VPN-Only контур управления: административные операции и SSH/SFTP-доставка конфигураций изолированы в защищённом туннеле WireGuard и не публикуются в публичную сеть.',
+                    'Принцип минимальных привилегий: сервисные юниты systemd запускаются под выделенными системными учётными записями без избыточных прав.'
+                  ]
+                },
+                {
+                  heading: 'Ключевые модули',
+                  items: [
+                    'SFTP-мастер развёртывания (Python + Paramiko): автоматизированная доставка unit-файлов, шаблонов конфигураций и проверка контрольных сумм на целевых узлах.',
+                    'API-слой и телеметрия (FastAPI + Uvicorn): легковесный внутренний интерфейс для проверки состояния сервисов и чтения журналов journalctl.',
+                    'Стек мониторинга и алертинга: Prometheus, Grafana, Alertmanager, node_exporter и Telegram-бот уведомлений на aiogram v3.'
+                  ]
+                },
+                {
+                  heading: 'Ограничения по ресурсам и надёжность',
+                  items: [
+                    'Жёсткие лимиты памяти (MemoryMax / MemoryHigh) и квоты CPU (CPUQuota) на уровне каждого systemd-юнита для защиты VDS от исчерпания RAM.',
+                    'Ограничение глубины хранения метрик и ротация логов journalctl для предсказуемого расхода диска.',
+                    'Автоматический перезапуск служб с политикой backoff (Restart=on-failure, RestartSec) при сбоях.'
+                  ]
+                }
+              ]
+            },
+            'sceneshift': {
+              badge: '02 / Open Source • Архитектура',
+              title: 'SceneShift — Архитектура и модули',
+              summary:
+                'Лёгкая Windows-утилита для быстрого переключения сценариев вывода изображения и звука (мультимониторная работа, виртуальный дисплей для стриминга, ТВ и игровые профили).',
+              sections: [
+                {
+                  heading: 'Ключевые модули',
+                  items: [
+                    'Управление дисплеями: переключение активных мониторов, виртуальных экранов и разрешений через системные профили Windows без перезагрузки.',
+                    'Аудиопрофили: автоматическая смена устройства вывода по умолчанию (мониторы, ТВ, наушники) синхронно с выбранным видеосценарием.',
+                    'Конфигурация: декларативное хранение пресетов с быстрым откатом к рабочему профилю.',
+                    'Интерфейс и запуск: быстрый вызов переключения без фонового перегруза RAM и CPU, распространение как бесплатная Open Source утилита (v1.0.0).'
+                  ]
+                },
+                {
+                  heading: 'Ограничения и безопасность',
+                  items: [
+                    'Работа строго на уровне локальных профилей ОС, без телеметрии, внешних сетевых запросов и хранения персональных данных.'
+                  ]
+                }
+              ]
+            },
+            'jobpulse': {
+              badge: '03 / Private Beta • Архитектура и модули',
+              title: 'JobPulse',
+              summary:
+                'Multi-tenant платформа агрегации, нормализации и аналитики открытых данных рынка IT/Digital с интерфейсом Telegram Mini App.',
+              sections: [
+                {
+                  heading: 'Контуры безопасности',
+                  items: [
+                    'Multi-tenant изоляция и RBAC: разграничение доступа по ролям и рабочим пространствам на уровне API-зависимостей FastAPI.',
+                    'Валидация входящих сессий Telegram Mini App через криптографическую проверку подписи initData на стороне бэкенда.',
+                    'Разделение контура сбора данных и клиентского REST API: внешние ключи LLM API и сессии Telethon хранятся изолированно в окружении воркеров.'
+                  ]
+                },
+                {
+                  heading: 'Ключевые модули',
+                  items: [
+                    'Коллекторы источников (Python 3.13 + asyncio + Telethon): периодический опрос открытых REST API и профильных каналов с контролем rate-limit.',
+                    'Пайплайн дедупликации и обогащения: нормализация грейдов, стека и зарплатных вилок с опциональной классификацией через LLM API.',
+                    'Хранилище и аналитика (SQLite в режиме WAL): конкурентное чтение дашбордов без блокировки фоновой записи, расчёт медианных вилок и трендов.'
+                  ]
+                },
+                {
+                  heading: 'Ограничения по ресурсам и надёжность',
+                  items: [
+                    'Оптимизация SQLite (WAL, busy_timeout, индексированные выборки) для стабильной работы на компактных Linux-серверах без тяжёлых СУБД.',
+                    'Квотирование обращений к LLM API и кэширование результатов разбора для снижения задержек и стоимости запросов.',
+                    'Управление жизненным циклом сервисов через systemd с лимитами памяти и централизованным логированием в journalctl.'
+                  ]
+                }
+              ]
+            },
+            'klient-space': {
+              badge: '04 / Private Beta • Архитектура и контуры',
+              title: 'Klient.space',
+              summary:
+                'Multi-tenant SaaS-платформа онлайн-записи для частных мастеров (Бьюти, Авто, Зоо) с быстрым онбордингом, гибким расписанием и управлением подписками.',
+              sections: [
+                {
+                  heading: 'Контуры безопасности',
+                  items: [
+                    'Внешний HTTPS-периметр на базе Caddy: автоматический выпуск и обновление TLS-сертификатов, проксирование на локальный Uvicorn без прямой публикации бэкенда.',
+                    'Строгая изоляция арендаторов (tenant isolation) и RBAC: мастер, администратор и клиент видят только данные своего пространства.',
+                    'Защита форм записи от спама и повторных отправок на уровне FastAPI и клиентского Vanilla JS.'
+                  ]
+                },
+                {
+                  heading: 'Ключевые модули',
+                  items: [
+                    'Движок онлайн-записи (FastAPI + SQLite WAL): расчёт свободных слотов с учётом длительности услуг, перерывов и предотвращения двойного бронирования.',
+                    'Модуль быстрого запуска (30 секунд): готовые пресеты для ниш (Бьюти, Авто, Зоо) и генерация публичной страницы мастера.',
+                    'Контур подписок и биллинговых статусов: контроль лимитов тарифа, сроков действия и уведомлений о продлении.'
+                  ]
+                },
+                {
+                  heading: 'Ограничения по ресурсам и надёжность',
+                  items: [
+                    'Сверхлёгкий фронтенд на Vanilla JS: минимальный размер страниц и мгновенная загрузка на мобильном интернете клиентов.',
+                    'SQLite в режиме WAL с регулярными согласованными резервными копиями (online backup API) и контролем целостности.',
+                    'Изолированный запуск процессов через systemd с ограничением MemoryMax и мониторингом доступности HTTP/HTTPS-эндпоинтов.'
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        en: {
+          statusBadge: 'OPEN TO OFFERS',
+          navAbout: 'About',
+          navProjects: 'Projects',
+          navStack: 'Stack',
+          navContacts: 'Contacts',
+          heroPrefix: "Hi, I'm",
+          heroName: 'Bogdan (MemoryLxRd)',
+          heroSuffix: '. Automating infrastructure & support.',
+          heroSubtitle:
+            'Systems Engineer (L2/L3) focused on Linux server reliability, observability, networking, and applied Python services.',
+          heroGithubBtn: '[ GitHub Repositories ]',
+          heroThesisNet: 'Networking & VPN',
+          projectsTitle: 'Featured Projects',
+          filterAll: '[ All Projects ]',
+          btnArch: '[ Architecture ]',
+          cardDescVisibilityHub:
+            'Modular Linux VDS monitoring and isolated management system with strict contour separation (Read-Only observability and VPN-Only control), memory limits, and an SFTP deployment wizard.',
+          cardDescSceneShift:
+            'Lightweight desktop utility for instant switching between monitor, TV, and audio output profiles without manual OS reconfiguration.',
+          cardDescJobPulse:
+            'Multi-tenant IT/Digital open market data aggregation and analytics platform: REST API ingestion, deduplication, RBAC, and median salary dashboards.',
+          cardDescKlientSpace:
+            'Multi-tenant online booking SaaS platform for independent specialists (Beauty, Auto, Pets) with 30-second onboarding, RBAC, and subscription management.',
+          stackTitle: 'Tech Stack',
+          stackInfra: 'Infrastructure & Monitoring:',
+          stackBackend: 'Backend & Data:',
+          stackNet: 'Networking & Support:',
+          modalEscHint: 'Press ESC or click outside to close',
+          modalCloseBtn: '[ Close ]',
+          modalScreenshotsTitle: 'Screenshots',
+          modalScreenshotsHint: 'Click any image to open full size in a new tab',
+          arch: {
+            'visibility-hub': {
+              badge: '01 / Open Source • Architecture',
+              title: 'visibility-hub',
+              summary:
+                'Modular observability and controlled Linux VDS administration suite built around strict privilege separation and predictable resource bounds.',
+              sections: [
+                {
+                  heading: 'Security Contours',
+                  items: [
+                    'Read-Only observability contour: metrics collection via node_exporter and Prometheus, Grafana dashboards, and Alertmanager notifications to a Telegram bot (aiogram) with zero write access to the host.',
+                    'VPN-Only management contour: administrative actions and SSH/SFTP config delivery are isolated inside a WireGuard tunnel and never exposed publicly.',
+                    'Least privilege principle: systemd service units run under dedicated non-root system accounts.'
+                  ]
+                },
+                {
+                  heading: 'Core Modules',
+                  items: [
+                    'SFTP deployment wizard (Python + Paramiko): automated delivery of unit files, configuration templates, and checksum verification across target nodes.',
+                    'API & telemetry layer (FastAPI + Uvicorn): lightweight internal interface for service health checks and journalctl log inspection.',
+                    'Monitoring & alerting stack: Prometheus, Grafana, Alertmanager, node_exporter, and aiogram v3 notification bot.'
+                  ]
+                },
+                {
+                  heading: 'Resource Limits & Reliability',
+                  items: [
+                    'Strict memory caps (MemoryMax / MemoryHigh) and CPU quotas (CPUQuota) per systemd unit to protect VDS hosts from RAM exhaustion.',
+                    'Bounded metric retention and journalctl log rotation for predictable disk footprint.',
+                    'Automatic service recovery with backoff policies (Restart=on-failure, RestartSec).'
+                  ]
+                }
+              ]
+            },
+            'sceneshift': {
+              badge: '02 / Open Source • Architecture',
+              title: 'SceneShift — Architecture & Modules',
+              summary:
+                'Lightweight Windows utility for instant switching between display and audio routing scenarios (multi-monitor workstation, virtual streaming display, TV, and gaming profiles).',
+              sections: [
+                {
+                  heading: 'Core Modules',
+                  items: [
+                    'Display management: switches active monitors, virtual screens, and resolutions through native Windows system profiles without rebooting.',
+                    'Audio profiles: automatically switches the default audio output device (monitors, TV, headphones) in sync with the chosen video scene.',
+                    'Configuration: declarative preset storage with quick rollback to a known working profile.',
+                    'Interface & execution: instant profile switching with minimal RAM/CPU overhead, distributed as a free Open Source utility (v1.0.0).'
+                  ]
+                },
+                {
+                  heading: 'Constraints & Security',
+                  items: [
+                    'Operates strictly on local OS profiles with zero telemetry, no external network calls, and no personal data storage.'
+                  ]
+                }
+              ]
+            },
+            'jobpulse': {
+              badge: '03 / Private Beta • Architecture & Modules',
+              title: 'JobPulse',
+              summary:
+                'Multi-tenant aggregation, normalization, and analytics platform for open IT/Digital market data with a Telegram Mini App interface.',
+              sections: [
+                {
+                  heading: 'Security Contours',
+                  items: [
+                    'Multi-tenant isolation & RBAC: workspace and role-based access enforcement at the FastAPI dependency layer.',
+                    'Telegram Mini App session validation via backend cryptographic verification of initData signatures.',
+                    'Separation between ingestion workers and client REST API: LLM API keys and Telethon sessions remain isolated in worker environments.'
+                  ]
+                },
+                {
+                  heading: 'Core Modules',
+                  items: [
+                    'Source collectors (Python 3.13 + asyncio + Telethon): scheduled polling of open REST APIs and channels with rate-limit handling.',
+                    'Deduplication & enrichment pipeline: normalizes seniority, tech stack, and salary bands with optional LLM API classification.',
+                    'Storage & analytics (SQLite WAL): concurrent dashboard reads without blocking background writes, computing median ranges and trends.'
+                  ]
+                },
+                {
+                  heading: 'Resource Limits & Reliability',
+                  items: [
+                    'Tuned SQLite (WAL, busy_timeout, indexed queries) for stable operation on compact Linux servers without heavy RDBMS overhead.',
+                    'LLM API request quotas and parsed-result caching to minimize latency and token usage.',
+                    'Managed via systemd with explicit memory limits and centralized journalctl logging.'
+                  ]
+                }
+              ]
+            },
+            'klient-space': {
+              badge: '04 / Private Beta • Architecture & Contours',
+              title: 'Klient.space',
+              summary:
+                'Multi-tenant online booking SaaS platform for independent specialists (Beauty, Auto, Pets) featuring rapid onboarding, flexible scheduling, and subscription control.',
+              sections: [
+                {
+                  heading: 'Security Contours',
+                  items: [
+                    'External HTTPS perimeter via Caddy: automatic TLS certificate provisioning/renewal and reverse proxying to local Uvicorn without exposing the backend directly.',
+                    'Strict tenant isolation & RBAC: specialists, admins, and clients only access data belonging to their workspace.',
+                    'Booking form protection against spam and duplicate submissions at both FastAPI and Vanilla JS layers.'
+                  ]
+                },
+                {
+                  heading: 'Core Modules',
+                  items: [
+                    'Booking engine (FastAPI + SQLite WAL): calculates available time slots accounting for service duration, breaks, and double-booking prevention.',
+                    '30-second quick start module: ready-made niche presets (Beauty, Auto, Pets) and instant public booking page generation.',
+                    'Subscription & billing status contour: plan quota enforcement, expiration tracking, and renewal notifications.'
+                  ]
+                },
+                {
+                  heading: 'Resource Limits & Reliability',
+                  items: [
+                    'Ultra-light Vanilla JS frontend: tiny payload size and fast loading on mobile networks.',
+                    'SQLite in WAL mode with scheduled consistent backups (online backup API) and integrity verification.',
+                    'Isolated systemd process supervision with MemoryMax limits and HTTP/HTTPS endpoint availability checks.'
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      };
+
+      // --- State ---
+      const STORAGE_KEY = 'memorylxrd_lang';
+      let currentLang = 'ru';
+      let activeModalProject = null;
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === 'ru' || saved === 'en') {
+          currentLang = saved;
+        }
+      } catch (_) {
+        currentLang = 'ru';
+      }
+
+      // --- Language Switcher ---
+      const langButtons = document.querySelectorAll('.lang-btn');
+      const i18nElements = document.querySelectorAll('[data-i18n]');
+      const LANG_ACTIVE = ['bg-[#22d3ee]', 'text-[#081018]', 'font-semibold'];
+      const LANG_INACTIVE = ['text-slate-400', 'hover:text-white'];
+
+      function applyLanguage(lang) {
+        currentLang = lang === 'en' ? 'en' : 'ru';
+        document.documentElement.lang = currentLang;
+
+        try {
+          localStorage.setItem(STORAGE_KEY, currentLang);
+        } catch (_) {
+          // ignore storage errors in restricted environments
+        }
+
+        const dict = i18n[currentLang];
+
+        i18nElements.forEach(function (el) {
+          const key = el.getAttribute('data-i18n');
+          if (key && typeof dict[key] === 'string') {
+            el.textContent = dict[key];
+          }
+        });
+
+        langButtons.forEach(function (btn) {
+          const isActive = btn.getAttribute('data-lang-btn') === currentLang;
+          btn.setAttribute('aria-pressed', String(isActive));
+          LANG_ACTIVE.forEach(function (cls) {
+            btn.classList.toggle(cls, isActive);
+          });
+          LANG_INACTIVE.forEach(function (cls) {
+            btn.classList.toggle(cls, !isActive);
+          });
+        });
+
+        if (activeModalProject) {
+          renderModalContent(activeModalProject);
+        }
+      }
+
+      langButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          applyLanguage(btn.getAttribute('data-lang-btn'));
+        });
+      });
+
+      // --- Mobile Menu Toggle ---
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      const menuIconOpen = document.getElementById('menu-icon-open');
+      const menuIconClose = document.getElementById('menu-icon-close');
+      const mobileNavLinks = document.querySelectorAll('.mobile-nav-link');
+
+      function setMobileMenu(isOpen) {
+        if (!mobileMenu || !mobileMenuBtn) return;
+        mobileMenu.classList.toggle('hidden', !isOpen);
+        mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+        if (menuIconOpen && menuIconClose) {
+          menuIconOpen.classList.toggle('hidden', isOpen);
+          menuIconClose.classList.toggle('hidden', !isOpen);
+        }
+      }
+
+      if (mobileMenuBtn) {
+        mobileMenuBtn.addEventListener('click', function () {
+          const isCurrentlyOpen = !mobileMenu.classList.contains('hidden');
+          setMobileMenu(!isCurrentlyOpen);
+        });
+      }
+
+      mobileNavLinks.forEach(function (link) {
+        link.addEventListener('click', function () {
+          setMobileMenu(false);
+        });
+      });
+
+      // --- Project Filters ---
+      const filterButtons = document.querySelectorAll('.filter-btn');
+      const projectCards = document.querySelectorAll('#projects-grid article[data-category]');
+
+      const ACTIVE_CLASSES = ['bg-[#22d3ee]', 'text-[#081018]', 'border-[#22d3ee]', 'font-semibold'];
+      const INACTIVE_CLASSES = ['bg-[#0f1623]', 'text-slate-300', 'border-[#1f2937]', 'hover:border-[#22d3ee]/50', 'hover:text-white'];
+
+      function applyFilter(category) {
+        filterButtons.forEach(function (btn) {
+          const isActive = btn.dataset.filter === category;
+          btn.setAttribute('aria-pressed', String(isActive));
+          ACTIVE_CLASSES.forEach(function (cls) {
+            btn.classList.toggle(cls, isActive);
+          });
+          INACTIVE_CLASSES.forEach(function (cls) {
+            btn.classList.toggle(cls, !isActive);
+          });
+        });
+
+        projectCards.forEach(function (card) {
+          const matches = category === 'all' || card.dataset.category === category;
+          card.classList.toggle('hidden', !matches);
+        });
+      }
+
+      filterButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          applyFilter(btn.dataset.filter || 'all');
+        });
+      });
+
+      // --- Architecture & Screenshots Modal ---
+      const modal = document.getElementById('arch-modal');
+      const modalPanel = document.getElementById('arch-modal-panel');
+      const modalBadge = document.getElementById('modal-badge');
+      const modalTitle = document.getElementById('modal-title');
+      const modalBody = document.getElementById('modal-body');
+      const modalCloseBtn = document.getElementById('modal-close-btn');
+      const modalFooterClose = document.getElementById('modal-footer-close');
+      const archButtons = document.querySelectorAll('.arch-btn');
+
+      let lastFocusedElement = null;
+
+      function createSectionElement(section) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'rounded-lg border border-[#1f2937] bg-[#0a0e14]/80 p-4';
+
+        const heading = document.createElement('h4');
+        heading.className = 'font-mono text-xs uppercase tracking-wider text-[#22d3ee] mb-2.5';
+        heading.textContent = section.heading;
+        wrapper.appendChild(heading);
+
+        const list = document.createElement('ul');
+        list.className = 'space-y-2 text-slate-300';
+
+        section.items.forEach(function (itemText) {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-2.5';
+
+          const bullet = document.createElement('span');
+          bullet.className = 'mt-2 w-1.5 h-1.5 rounded-full bg-[#22d3ee]/70 shrink-0';
+          bullet.setAttribute('aria-hidden', 'true');
+
+          const text = document.createElement('span');
+          text.textContent = itemText;
+
+          li.appendChild(bullet);
+          li.appendChild(text);
+          list.appendChild(li);
+        });
+
+        wrapper.appendChild(list);
+        return wrapper;
+      }
+
+      function createGalleryElement(projectKey, projectTitle) {
+        const langShots = SCREENSHOTS[projectKey] && SCREENSHOTS[projectKey][currentLang];
+        if (!langShots || langShots.length === 0) return null;
+
+        const dict = i18n[currentLang];
+        const wrapper = document.createElement('div');
+        wrapper.className = 'rounded-lg border border-[#1f2937] bg-[#0a0e14]/80 p-4 space-y-3';
+
+        const headerRow = document.createElement('div');
+        headerRow.className = 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1';
+
+        const heading = document.createElement('h4');
+        heading.className = 'font-mono text-xs uppercase tracking-wider text-[#22d3ee]';
+        heading.textContent = dict.modalScreenshotsTitle;
+        headerRow.appendChild(heading);
+
+        const hint = document.createElement('span');
+        hint.className = 'font-mono text-[11px] text-slate-500';
+        hint.textContent = dict.modalScreenshotsHint;
+        headerRow.appendChild(hint);
+
+        wrapper.appendChild(headerRow);
+
+        const list = document.createElement('div');
+        list.className = 'space-y-3';
+
+        langShots.forEach(function (src, index) {
+          const link = document.createElement('a');
+          link.href = src;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'block group';
+
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = projectTitle + ' — screenshot ' + (index + 1);
+          img.loading = 'lazy';
+          img.className = 'rounded-lg border border-gray-800 w-full h-auto group-hover:border-[#22d3ee]/60 transition-colors';
+
+          link.appendChild(img);
+          list.appendChild(link);
+        });
+
+        wrapper.appendChild(list);
+        return wrapper;
+      }
+
+      function renderModalContent(projectKey) {
+        const dict = i18n[currentLang];
+        const data = dict && dict.arch && dict.arch[projectKey];
+        if (!data || !modalBody) return false;
+
+        modalBadge.textContent = data.badge;
+        modalTitle.textContent = data.title;
+        modalBody.innerHTML = '';
+
+        const summaryEl = document.createElement('p');
+        summaryEl.className = 'text-slate-300';
+        summaryEl.textContent = data.summary;
+        modalBody.appendChild(summaryEl);
+
+        data.sections.forEach(function (sec) {
+          modalBody.appendChild(createSectionElement(sec));
+        });
+
+        const gallery = createGalleryElement(projectKey, data.title);
+        if (gallery) {
+          modalBody.appendChild(gallery);
+        }
+
+        return true;
+      }
+
+      function openModal(projectKey) {
+        if (!modal || !modalPanel) return;
+        if (!renderModalContent(projectKey)) return;
+
+        activeModalProject = projectKey;
+        lastFocusedElement = document.activeElement;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+
+        requestAnimationFrame(function () {
+          modal.classList.remove('opacity-0');
+          modalPanel.classList.remove('scale-95', 'opacity-0');
+        });
+
+        if (modalCloseBtn) {
+          modalCloseBtn.focus();
+        }
+      }
+
+      function closeModal() {
+        if (!modal || !modalPanel || modal.classList.contains('hidden')) return;
+
+        modal.classList.add('opacity-0');
+        modalPanel.classList.add('scale-95', 'opacity-0');
+
+        setTimeout(function () {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          document.body.classList.remove('overflow-hidden');
+          activeModalProject = null;
+
+          if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+            lastFocusedElement.focus();
+          }
+        }, 180);
+      }
+
+      archButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openModal(btn.dataset.arch);
+        });
+      });
+
+      if (modalCloseBtn) {
+        modalCloseBtn.addEventListener('click', closeModal);
+      }
+
+      if (modalFooterClose) {
+        modalFooterClose.addEventListener('click', closeModal);
+      }
+
+      if (modal) {
+        modal.addEventListener('click', function (event) {
+          if (event.target === modal) {
+            closeModal();
+          }
+        });
+      }
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          closeModal();
+        }
+      });
+
+      // Initialize language on load
+      applyLanguage(currentLang);
+    })();
+  </script>
+</body>
+</html>
